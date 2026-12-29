@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Local anaesthetic dose calculator</title>
+<meta name="claude:search" content="A phone calculator for anaesthetists. Enter the patient's weight and the local anaesthetic the surgeon has used, and it shows the maximum of each local anaesthetic still available for a block. It also checks a two-drug combination. White and grey page with a syringe gauge. Also called a LAST dose checker or maximum dose calculator. Covers adults and children from 10 kg.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f4f4f0);--sub:light-dark(#55554f,#b9b9b1);--plane:light-dark(#e6e6e2,#2b2b29);--field:light-dark(#fff,#1a1a19);--line:light-dark(#8a8a83,#77776f);--used:light-dark(#77776f,#96968e);--mine:light-dark(#1f5fae,#7db2f5);--bad:light-dark(#b3141b,#ff8d88);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:680px;margin:auto}section,header{padding:18px 16px}
+h1{font-size:30px;line-height:1.05;margin:0 0 8px;font-weight:700}h2{font-size:21px;line-height:1.2;margin:0 0 6px}p{margin:0 0 10px}.s{color:var(--sub);font-size:14px}
+input,select,button{font:inherit;font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;font-weight:500}:focus-visible{outline:3px solid var(--mine);outline-offset:1px}
+label{font-size:14px;font-weight:500;display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f5fae"><meta name="apple-mobile-web-app-title" content="LA dose"><meta name="robots" content="noindex">
+</head><body><main>
+<style>.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}.top button{width:auto}#w{font-size:28px;font-weight:700;min-height:58px}
+.gauge{height:44px;border:2px solid var(--ink);border-radius:4px;display:flex;overflow:hidden;background:var(--field)}.gauge i{display:block;height:100%;transition:width .2s}.u{background:var(--used)}.m{background:var(--mine)}.x{background:var(--bad)!important}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:8px}.key b{font-size:18px}</style>
+<header><h1>Local anaesthetic dose calculator</h1>
+<p class="s">For 10 kg and over. Counts every drug towards one shared limit.</p><p class="s"><b>Version 1, 29 December 2026.</b> Lignocaine with adrenaline 5 mg/kg.</p>
+<div class="top"><label for="w">Weight in kg (lean or ideal)<input id="w" type="number" inputmode="decimal" min="10" max="200" step="any" autocomplete="off"></label><button id="new">New patient</button></div><div id="kid" aria-live="polite"></div></header>
+<section style="background:var(--plane)"><div class="gauge" aria-hidden="true"><i class="u" id="gu" style="width:0"></i><i class="m" id="gm" style="width:0"></i></div>
+<div class="key" id="key" aria-live="polite"></div></section>
+<style>.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}.row .d{grid-column:1/-1}.row .r{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub)}.row .r button{width:auto;min-height:44px;padding:0 14px}</style>
+<section><h2>Already given</h2><p class="s">By the surgeon, or in an earlier block.</p><div id="A"></div><button id="addA">Add another drug given</button></section>
+<style>.av{border-top:1px solid var(--line);padding:12px 0}.av h3{font-size:17px;margin:0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 10px}.av h3 span{white-space:nowrap}.ml{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ml div{background:var(--field);border-radius:6px;padding:6px 10px;flex:1 1 84px;white-space:nowrap;text-align:center;font-size:14px}.ml b{display:block;font-size:20px;line-height:1.15}.msg{font-weight:700;padding:12px;border-radius:6px;margin:0}.no{background:var(--bad);color:var(--bg)}.ok{background:var(--y);color:#141413}</style>
+<section style="background:var(--plane)"><h2>Most you can still give</h2><p>Choose <b>one</b> drug from this list. These amounts do not add together. For two drugs, use the combination below.</p><div id="out"></div></section>
+<section><h2>Check a combination</h2><p class="s">Enter the volumes that you plan for the block.</p><div id="B"></div><button id="addB">Add a drug to the combination</button><div id="mix" aria-live="polite" style="margin-top:14px"></div></section>
+<section style="background:var(--plane)"><h2>How it works</h2>
+<p>Each dose is turned into a share of that drug's own maximum. The shares are added, because toxicity is additive. The total must stay at or below 100%. Earlier doses count in full, with no allowance for clearance.</p>
+<div id="lim"></div>
+<p class="s" style="margin-top:12px">Limits: <a style="color:inherit" href="https://www.rightdecisions.scot.nhs.uk/tam-treatments-and-medicines-nhs-highland/formularies/highland-formulary/anaesthesia/local-anaesthesia/local-anaesthesia-formulary">NHS Highland</a> and <a style="color:inherit" href="https://www.rightdecisions.scot.nhs.uk/nhs-borders-clinical-guidelines/anaesthetics/local-anaesthetic-dosing-for-arthroplasty-guideline">NHS Borders</a> for mg/kg, except lignocaine with adrenaline, where 5 mg/kg is the department’s own limit; <a style="color:inherit" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8163903/table/Tab1">published dose table</a> for the ropivacaine and lidocaine caps. The 150 mg bupivacaine cap is a cautious working limit. Volumes are rounded down, to a whole mL from 30 kg and to 0.1 mL below that.</p>
+<p class="s">Children: the same mg/kg limits. For the other drugs, these match the <a style="color:inherit" href="https://www.anaesthesia.uk.net/Trusts/BLT/RLH/Publications/Guidelines/RLHAnaesthesiaInformation/PaediatricAnaesthesia/AnaestheticEmergencies/PaediatricAnaesthesiaGuidelineForLocalAnaestheticSystemicToxicityToxicity">Royal London Hospital paediatric guideline</a>. For arm blocks in children, <a style="color:inherit" href="https://doi.org/10.1097/AAP.0000000000000702">ESRA and ASRA</a> recommend only 0.5 to 1.5 mg/kg of bupivacaine or ropivacaine.</p>
+<p><b>A maximum is not a target, and toxicity can occur below it.</b> Give less in frail, elderly or pregnant patients, and in heart or liver disease. Not for infants under 6 months or anyone under 10 kg. A consultant must approve these limits before clinical use.</p></section>
+</main>
+<script>{
+const D={ropi:['Ropivacaine',3,225,[.2,.25,.375,.5,.75]],bupi:['Bupivacaine',2,150,[.25,.375,.5]],levo:['Levobupivacaine',2,150,[.25,.375,.5]],lido:['Lignocaine (lidocaine), plain',3,300,[.5,1,1.5,2]],lidA:['Lignocaine with adrenaline',5,500,[.5,1,1.5,2]]};
+const $=i=>document.getElementById(i),fl=x=>Math.floor(x+1e-7),dn=(x,w)=>w<30?Math.floor(x*10+1e-6)/10:fl(x),mx=(d,w)=>Math.min(D[d][1]*w,D[d][2]),r1=x=>Math.round(x*10)/10;
+const fresh=()=>({w:'',A:[{d:'ropi',c:.2,v:''}],B:[{d:'ropi',c:.375,v:''},{d:'lidA',c:1,v:''}]});
+let S=fresh();
+const num=v=>v===''?0:+v,bad=v=>v!==''&&!(+v>=0&&+v<=500);
+const mg=r=>num(r.v)*r.c*10;
+function rows(k){$(k).innerHTML=S[k].map((r,i)=>{const id=k+i;return `<div class="row"><label class="d" for="${id}d">Drug<select id="${id}d" data-k="${k}" data-i="${i}" data-f="d">${Object.keys(D).map(d=>`<option value="${d}"${d===r.d?' selected':''}>${D[d][0]}</option>`).join('')}</select></label><label for="${id}c">Strength<select id="${id}c" data-k="${k}" data-i="${i}" data-f="c">${D[r.d][3].map(c=>`<option value="${c}"${c===r.c?' selected':''}>${c}%</option>`).join('')}</select></label><label for="${id}v">Volume, mL<input id="${id}v" data-k="${k}" data-i="${i}" data-f="v" type="number" inputmode="decimal" min="0" max="500" step="any" autocomplete="off"></label><div class="r"><span id="${id}t"></span>${S[k].length>1?`<button data-x="${k}" data-i="${i}">Remove</button>`:''}</div></div>`}).join('');S[k].forEach((r,i)=>$(k+i+'v').value=r.v)}
+function calc(){
+ const w=+S.w,okW=S.w!==''&&w>=10&&w<=200,all=[...S.A,...S.B],err=all.some(r=>bad(r.v)),ok=okW&&!err;
+ for(const k of['A','B'])S[k].forEach((r,i)=>{$(k+i+'t').textContent=bad(r.v)?'Check this volume':`${r1(mg(r))} mg`+(okW?`, ${r1(mg(r)/mx(r.d,w)*100)}% of its ${dn(mx(r.d,w),w)} mg maximum`:'')});
+ const f=ok?S.A.reduce((s,r)=>s+mg(r)/mx(r.d,w),0):0,g=ok?S.B.reduce((s,r)=>s+mg(r)/mx(r.d,w),0):0,left=Math.max(0,1-f),over=f+g>1+1e-9,none=S.A.every(r=>r.v==='');
+ $('gu').style.width=Math.min(100,f*100)+'%';$('gm').style.width=Math.min(100-Math.min(100,f*100),g*100)+'%';$('gu').classList.toggle('x',f>1+1e-9);$('gm').classList.toggle('x',over);
+ const ask=err?'Check the volumes entered.':S.w===''?'Enter the weight to see the limits.':w<10?'Under 10 kg, do not use this calculator. Ask a paediatric anaesthetist.':'Weight must be between 10 and 200 kg.';
+ $('key').innerHTML=ok?`<span>Already given <b>${r1(f*100)}%</b></span><span>Planned block <b>${r1(g*100)}%</b></span><span>Total <b>${r1((f+g)*100)}%</b> of the limit</span>`:`<b>${ask}</b>`;
+ $('out').innerHTML=!ok?`<p><b>${ask}</b></p>`:f>=1-1e-9?`<p class="msg no">The limit has been reached. Do not give more local anaesthetic. Watch for toxicity.</p>`:(none?'<p class="msg ok">No earlier dose entered. Ask the surgeon before you rely on this.</p>':'')+Object.keys(D).map(d=>`<div class="av"><h3>${D[d][0]}<span>${dn(left*mx(d,w),w)} mg</span></h3><div class="s">Full maximum at this weight: ${dn(mx(d,w),w)} mg</div><div class="ml">${D[d][3].map(c=>`<div><b>${dn(left*mx(d,w)/(c*10),w)} mL</b>${c}%</div>`).join('')}</div></div>`).join('');
+ let h='';if(ok&&g>0){h=over?`<p class="msg no">Too much. The total is ${r1((f+g)*100)}% of the limit.</p>`:`<p class="msg ok">Within the limit. The total is ${r1((f+g)*100)}%.</p>`;
+  const s=left/g,p=S.B.filter(r=>num(r.v)>0);h+=`<p style="margin-top:12px"><b>Largest dose in these proportions</b></p>`+(left<=1e-9?'<p>None. The limit has already been reached.</p>':p.map(r=>{const v=dn(num(r.v)*s,w);return `<div class="av"><h3>${D[r.d][0]} ${r.c}%<span>${v} mL (${r1(v*r.c*10)} mg)</span></h3></div>`}).join(''))}
+ else h=`<p class="s">${ok?'Enter a planned volume to check it.':ask}</p>`;
+ $('mix').innerHTML=h;
+ const kid=okW&&w<30?'<p class="msg ok" style="margin-top:12px">Under 30 kg: child. These are maximum totals, not block doses. A paediatric anaesthetist should set the dose. Do not use under 6 months of age.</p>':'';if($('kid').innerHTML!==kid)$('kid').innerHTML=kid}
+$('lim').innerHTML='<table style="width:100%;border-collapse:collapse;font-size:15px"><tr><th align="left">Drug</th><th align="right">mg/kg</th><th align="right">Never above</th></tr>'+Object.values(D).map(d=>`<tr><td style="border-top:1px solid var(--line);padding:6px 0">${d[0]}</td><td align="right" style="border-top:1px solid var(--line)">${d[1]}</td><td align="right" style="border-top:1px solid var(--line)">${d[2]} mg</td></tr>`).join('')+'</table>';
+function draw(){$('w').value=S.w;rows('A');rows('B');calc()}
+$('w').addEventListener('input',e=>{S.w=e.target.validity.badInput?'x':e.target.value;calc()});
+for(const k of['A','B']){
+ $(k).addEventListener('input',e=>{const t=e.target,r=S[t.dataset.k][t.dataset.i];if(t.dataset.f==='v'){r.v=t.validity.badInput?'x':t.value;calc()}});
+ $(k).addEventListener('change',e=>{const t=e.target,r=S[t.dataset.k][t.dataset.i];if(t.dataset.f==='d'){r.d=t.value;if(!D[r.d][3].includes(r.c))r.c=D[r.d][3][0];rows(k);calc();$(t.id).focus()}else if(t.dataset.f==='c'){r.c=+t.value;calc()}});
+ $(k).addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){S[k].splice(b.dataset.i,1);rows(k);calc()}});
+ $('add'+k).addEventListener('click',()=>{S[k].push({d:'bupi',c:.25,v:''});rows(k);calc();$(k+(S[k].length-1)+'d').focus()})}
+$('new').addEventListener('click',()=>{S=fresh();draw();$('w').focus()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);const start=d=>{if(d&&Array.isArray(d.A)&&Array.isArray(d.B))S=d;draw()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
