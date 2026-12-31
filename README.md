@@ -6,6 +6,8 @@ A phone calculator for anaesthetists. Enter the weight and any local anaesthetic
 - Works without internet after the first visit.
 - Nothing that is typed in is stored or sent anywhere.
 
+**Caution.** The doses are for a normal, healthy adult. Reduce them in elderly, frail or pregnant patients, and in low cardiac output, liver failure or kidney failure.
+
 **For trained clinicians only.** A maximum is not a target. A consultant must approve the limits before clinical use.
 
 ## Install on a phone
