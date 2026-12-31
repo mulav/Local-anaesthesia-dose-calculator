@@ -1,6 +1,6 @@
 # Local anaesthetic dose calculator
 
-A phone calculator for anaesthetists. Enter the weight and any local anaesthetic already given. It shows how much of each drug can still be given.
+A phone calculator for anaesthetists. Enter sex, height and actual weight, and any local anaesthetic already given. It works out the ideal body weight and doses on that, not on actual weight. It shows how much of each drug can still be given.
 
 - For 10 kg and over. Not for infants under 6 months.
 - Works without internet after the first visit.
